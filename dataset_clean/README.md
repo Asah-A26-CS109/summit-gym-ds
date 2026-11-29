@@ -49,15 +49,15 @@ Data dictionary disediakan sebagai referensi untuk memahami struktur masing-masi
 
 Seluruh anggota tim diharapkan menggunakan data dictionary sebagai acuan untuk menjaga konsistensi struktur data selama pengembangan sistem.
 
-**Data Dictionary:** [Masukkan tautan data dictionary]
+**Data Dictionary:** -
 
 ## 5. Dataset Access
 
 Dataset dapat diakses melalui repository GitHub berikut:
 
-https://github.com/Asah-A26-CS109/summit-gym-dataset.git
+https://github.com/Asah-A26-CS109/summit-gym-ds/tree/meliyana/dataset_clean
 
-Gunakan dataset yang telah melalui proses data cleaning dan data wrangling (*clean dataset*), bukan dataset mentah (*raw dataset*).
+Gunakan dataset yang telah melalui proses data wrangling (*clean dataset*), bukan dataset mentah (*raw dataset*).
 
 Pastikan menggunakan versi dataset terbaru yang telah disediakan oleh tim Data Science.
 
