@@ -1,0 +1,32 @@
+id_produk,nama_produk,kategori_produk,harga_produk,stok
+1,Air Mineral 600 ml,Minuman,5000,50
+2,Air Mineral 1500 ml,Minuman,8000,30
+3,Pocari Sweat,Minuman,9000,25
+4,Mizone,Minuman,6000,20
+5,YOU C1000,Minuman,8500,15
+6,Teh Botol Sosro,Minuman,5000,35
+7,Ultra Milk Cokelat,Minuman,7000,20
+8,Ultra Milk Strawberry,Minuman,7000,15
+9,Isoplus,Minuman,5000,20
+10,Sprite,Minuman,7000,15
+11,Coca Cola,Minuman,7000,15
+12,Fanta,Minuman,7000,15
+13,Roti Gandum,Makanan,12000,20
+14,Roti Cokelat,Makanan,8000,15
+15,Roti Keju,Makanan,9000,15
+16,Pisang,Makanan,5000,30
+17,Protein Bar,Makanan,18000,12
+18,Granola Bar,Makanan,15000,12
+19,Oatmeal,Makanan,12000,10
+20,Sandwich Telur,Makanan,13000,10
+21,Sandwich Tuna,Makanan,18000,8
+22,Telur Rebus,Makanan,5000,20
+23,Kacang Almond,Makanan,20000,10
+24,Yogurt,Makanan,10000,15
+25,Susu Protein,Minuman,18000,10
+26,Air Kelapa,Minuman,10000,10
+27,Lemon Tea,Minuman,8000,15
+28,Teh Hijau,Minuman,7000,15
+29,Cookies Oat,Makanan,10000,10
+30,Brownies,Makanan,12000,10
+31,Roti Pisang,Makanan,9000,12

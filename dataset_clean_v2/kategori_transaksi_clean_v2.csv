@@ -1,0 +1,9 @@
+id_kategori,nama_kategori,jenis_transaksi
+1,Membership,Pemasukan
+2,Kunjungan Harian,Pemasukan
+3,Penjualan Produk,Pemasukan
+4,Biaya Operasional,Pengeluaran
+5,Pembelian Perlengkapan,Pengeluaran
+6,Perawatan Alat,Pengeluaran
+7,Listrik dan Air,Pengeluaran
+8,Gaji Karyawan,Pengeluaran
