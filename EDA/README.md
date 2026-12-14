@@ -1,427 +1,201 @@
-# Summit Gym — Data Science Analysis
+# Prepared Dataset — Exploratory Data Analysis (EDA)
 
-## 1. Project Overview
+**Summit Gym | Asah 2026 | A26-CS109 | Data Science**
 
-Proyek Data Science Summit Gym merupakan bagian dari pengembangan sistem pengelolaan membership untuk mendukung peningkatan efisiensi pengelolaan data member serta pemanfaatan data operasional dalam pengambilan keputusan.
+## 1. Overview
 
-Analisis dilakukan terhadap data membership, kunjungan, transaksi, dan produk untuk memahami perkembangan bisnis, karakteristik pelanggan, kontribusi pendapatan, risiko churn, serta potensi intervensi dini.
+Folder `dataset_prepared` berisi delapan dataset berformat Apache Parquet yang disiapkan dari sembilan dataset clean V2 Summit Gym untuk kebutuhan Exploratory Data Analysis (EDA). Data telah melalui konversi tipe data, derivasi fitur, integrasi antartabel, dan persiapan label churn untuk analisis.
 
-Hasil analisis digunakan sebagai referensi bagi tim AI Engineer (AE) dalam pengembangan model prediksi churn dan tim Full Stack (FS) dalam pengembangan sistem pengelolaan membership.
+Dataset bersifat sintetis berdasarkan struktur data operasional Summit Gym. Prepared dataset merupakan hasil pengolahan untuk EDA, bukan pengganti dataset sumber maupun dataset training dan testing resmi tim AI Engineer (AE).
 
-## 2. Dataset Overview
+## 2. Dataset Information
 
-Dataset yang digunakan merupakan dataset sintetis yang dibangun berdasarkan struktur data operasional Summit Gym.
+| File | Rows | Columns | Unit of Analysis | Identifier |
+|---|---:|---:|---|---|
+| `membership.parquet` | 1.000 | 6 | Member | `id_membership` |
+| `membership_analysis.parquet` | 3.109 | 21 | Periode membership | `id_riwayat` |
+| `member_status.parquet` | 1.000 | 21 | Status terakhir per member | `id_membership` |
+| `visit_analysis.parquet` | 37.413 | 21 | Kunjungan | `id_kunjungan` |
+| `transaction_analysis.parquet` | 8.416 | 15 | Transaksi | `id_transaksi` |
+| `product_analysis.parquet` | 9.426 | 13 | Detail transaksi produk | `id_detail_transaksi` |
+| `churn_analysis.parquet` | 3.109 | 41 | Periode membership | `id_riwayat` |
+| `churn_labeled.parquet` | 2.902 | 41 | Periode membership dengan outcome lengkap | `id_riwayat` |
 
-| Information | Description |
+Jumlah baris dan kolom di atas diperiksa dari metadata delapan file Parquet. Dataset saling beririsan sehingga jumlah baris antardataset tidak boleh dijumlahkan sebagai jumlah observasi unik.
+
+## 3. Observation and Analysis Configuration
+
+| Parameter | Value |
 |---|---|
-| Dataset Version | V2 |
-| Observation Start | 1 Januari 2025 |
-| Observation End | 22 November 2026 |
-| Total Datasets | 9 |
-| Total Records | 60.907 |
-| Registered Members | 1.000 |
-| Membership Periods | 3.109 |
-| Total Visits | 37.413 |
-| Prediction Window | H-7 sebelum membership berakhir |
-| Renewal Window | H+1 hingga H+7 |
+| Dataset version | V2 |
+| Observation start | 2025-01-01 |
+| Observation end / reference date | 2026-11-22 |
+| Prediction window | H-7 |
+| Renewal window | H+1 sampai H+7 |
+| Churn cutoff date | 2026-11-15 |
+| Expiring window | 7 hari |
+| Early activity window | H-28 sampai H-18 (11 hari) |
+| Late activity window | H-17 sampai H-7 (11 hari) |
 
-### 2.1 Dataset Information
+H adalah tanggal berakhirnya periode membership. November 2026 merupakan bulan observasi parsial.
 
-| Dataset | Total Records | Description |
-|---|---:|---|
-| Pengunjung | 1.500 | Informasi pengunjung |
-| Membership | 1.000 | Identitas keanggotaan |
-| Riwayat Membership | 3.109 | Riwayat periode membership |
-| Kunjungan | 37.413 | Riwayat aktivitas kunjungan |
-| Paket | 4 | Informasi paket gym |
-| Produk | 31 | Informasi produk |
-| Transaksi | 8.416 | Riwayat transaksi |
-| Detail Transaksi | 9.426 | Rincian pembelian produk |
-| Kategori Transaksi | 8 | Klasifikasi transaksi |
-| **Total** | **60.907** | |
+## 4. Dataset Description
 
-Dokumentasi struktur kolom, tipe data, relasi antartabel, dan parameter pembangkitan dataset tersedia pada dokumentasi dataset secara terpisah.
+| Dataset | Sumber dan fungsi | Business Question |
+|---|---|---|
+| `membership` | Data membership dengan bulan pendaftaran dan lama bergabung. | BQ 1 |
+| `membership_analysis` | Integrasi riwayat membership, membership, gender pengunjung, dan paket untuk analisis pertumbuhan, perpanjangan, reaktivasi, dan preferensi paket. | BQ 1 |
+| `member_status` | Periode terakhir yang telah dimulai untuk setiap member; status dihitung pada tanggal referensi. | BQ 1 |
+| `visit_analysis` | Integrasi kunjungan dengan identitas member/pengunjung dan paket, dilengkapi durasi serta kategori waktu. | BQ 2 |
+| `transaction_analysis` | Integrasi transaksi, kategori transaksi, dan informasi paket yang relevan. | BQ 3 |
+| `product_analysis` | Integrasi detail transaksi, produk, dan informasi pembayaran transaksi. | BQ 3 |
+| `churn_analysis` | Seluruh periode membership beserta fitur aktivitas dan outcome, termasuk outcome Unknown. | BQ 4–5 |
+| `churn_labeled` | Subset churn_analysis dengan label diketahui dan tanggal akhir tidak melewati churn cutoff. | BQ 4–5 |
 
-## 3. Analysis Workflow
+## 5. Key Derived Features
 
-Tahapan analisis Data Science meliputi:
+### 5.1 Membership and Visit Features
 
-1. **Business Understanding:** identifikasi permasalahan bisnis, tujuan analisis, peran data, dan perumusan business question.
-2. **Data Wrangling:** assessing, cleaning, dan validasi dataset.
-3. **Data Preparation:** konversi tipe data, feature derivation, integrasi dataset, dan persiapan data analisis.
-4. **Exploratory Data Analysis:** analisis deskriptif, visualisasi, dan pengujian statistik berdasarkan business question.
-5. **Findings and Recommendations:** penyusunan temuan, implikasi bisnis, dan rekomendasi.
-6. **Documentation and Handover:** penyediaan dokumentasi hasil analisis kepada tim AE dan FS.
-
-## 4. Notebook Documentation
-
-| Notebook | Description |
+| Column | Definition |
 |---|---|
-| `01_EDA_Preparation.ipynb` | Persiapan data, feature derivation, integrasi dataset, pelabelan churn untuk EDA, dan ekspor prepared dataset. |
-| `02_EDA_SG.ipynb` | Analisis lima business question, visualisasi, pengujian statistik, interpretasi, dan rekomendasi. |
+| `bulan_daftar`, `bulan_mulai` | Bulan pendaftaran dan awal periode membership |
+| `lama_bergabung_hari` | Selisih tanggal referensi dan tanggal daftar |
+| `durasi_membership_hari` | Durasi periode dalam hari, termasuk tanggal mulai dan akhir |
+| `sisa_hari` | Selisih tanggal akhir dan tanggal referensi |
+| `status_periode`, `status_member` | Status membership pada tanggal referensi |
+| `nama_paket_lengkap` | Nama paket, durasi, dan satuan durasi |
+| `durasi_kunjungan_menit` | Selisih check-out dan check-in dalam menit |
+| `bulan_kunjungan`, `hari_kunjungan`, `jam_kunjungan` | Atribut waktu kunjungan |
+| `kategori_waktu` | Pagi (05–<10), Siang (10–<14), Sore (14–<18), Malam (18–<22) |
+| `bulan_transaksi` | Bulan transaksi |
 
-### 4.1 Prepared Datasets
+### 5.2 Churn Features and Labels
 
-| File | Purpose |
+| Column | Definition |
 |---|---|
-| `membership.parquet` | Analisis data keanggotaan |
-| `membership_analysis.parquet` | Analisis riwayat membership dan preferensi paket |
-| `member_status.parquet` | Analisis status membership pada tanggal referensi |
-| `visit_analysis.parquet` | Analisis pola kunjungan |
-| `transaction_analysis.parquet` | Analisis transaksi dan pendapatan |
-| `product_analysis.parquet` | Analisis penjualan produk |
-| `churn_analysis.parquet` | Analisis fitur dan outcome seluruh periode membership |
-| `churn_labeled.parquet` | Analisis periode membership dengan outcome yang telah diketahui |
+| `prediction_date` | Tanggal akhir dikurangi 7 hari |
+| `next_start_date` | Tanggal mulai periode berikutnya |
+| `renewal_gap_days` | Jeda antara akhir periode dan awal periode berikutnya |
+| `outcome_date` | Tanggal akhir ditambah 7 hari |
+| `churn_label`, `churn_status` | Label numerik dan kategori outcome |
+| `membership_tenure` | Lama bergabung dalam hari hingga prediction date |
+| `is_renewal` | Indikator bahwa periode saat ini merupakan perpanjangan |
+| `renewal_count` | Jumlah perpanjangan sebelum periode saat ini, tidak termasuk periode saat ini |
+| `package_type` | Nama paket membership lengkap |
+| `visit_frequency_30d` | Jumlah kunjungan member dalam jendela 30 hari hingga prediction date |
+| `days_since_last_visit` | Hari sejak kunjungan terakhir hingga prediction date |
+| `avg_visit_duration` | Rata-rata durasi kunjungan dalam jendela 30 hari (menit) |
+| `observed_days_30d` | Jumlah hari yang dapat diamati dalam jendela 30 hari sejak pendaftaran dan awal observasi |
+| `visit_rate_30d` | Frekuensi kunjungan / observed days × 30 |
+| `activity_level` | Kategori tingkat keaktifan berdasarkan visit rate |
+| `early_visit_frequency` | Jumlah kunjungan periode saat ini pada H-28 sampai H-18 |
+| `late_visit_frequency` | Jumlah kunjungan periode saat ini pada H-17 sampai H-7 |
+| `activity_change` | (Late − Early) / Early × 100% |
+| `activity_change_status` | Menurun, Meningkat, Stabil, Tidak Ada Kunjungan, atau Unknown |
 
-Prepared datasets digunakan untuk kebutuhan EDA dan tidak secara otomatis menggantikan dataset training dan testing yang disiapkan untuk tim AE.
+### 5.3 Activity Level
 
-## 5. Business Questions
-
-### BQ 1 — Membership Growth and Package Preferences
-
-Bagaimana perkembangan membership Summit Gym berdasarkan tren pendaftaran baru, perpanjangan, reaktivasi, distribusi status keanggotaan, serta preferensi paket gym selama 1 Januari 2025 hingga 22 November 2026 untuk mengevaluasi pertumbuhan bisnis dan mendukung pengelolaan membership?
-
-### BQ 2 — Visitor Behavior and Visit Patterns
-
-Bagaimana pola kunjungan member dan non-member berdasarkan frekuensi, durasi, serta waktu kunjungan selama 1 Januari 2025 hingga 22 November 2026 untuk memahami perilaku pelanggan dan mengoptimalkan operasional Summit Gym?
-
-### BQ 3 — Revenue and Sales Contribution
-
-Bagaimana kontribusi setiap jenis paket gym dan produk terhadap total pendapatan Summit Gym selama 1 Januari 2025 hingga 22 November 2026 untuk menentukan prioritas pengembangan layanan dan strategi penjualan?
-
-### BQ 4 — Churn and Renewal Analysis
-
-Bagaimana hubungan tingkat keaktifan, lama bergabung, riwayat perpanjangan, dan jenis paket membership dengan tingkat churn dan renewal selama 1 Januari 2025 hingga 22 November 2026 untuk mengidentifikasi karakteristik member yang berisiko churn dan menentukan strategi retensi yang tepat?
-
-### BQ 5 — Activity Decline and Early Intervention
-
-Bagaimana perubahan frekuensi kunjungan member pada H-28 hingga H-7 sebelum membership berakhir serta hubungannya dengan tingkat churn selama periode observasi 1 Januari 2025 hingga 22 November 2026 untuk mengidentifikasi indikasi penurunan aktivitas dan menentukan strategi intervensi dini?
-
-## 6. Key Findings
-
-### 6.1 Membership Growth
-
-- Terdapat 1.000 member terdaftar dengan 3.109 periode membership.
-- Riwayat membership terdiri dari 1.000 pendaftaran baru, 1.898 perpanjangan, dan 211 reaktivasi.
-- Pada akhir periode observasi, terdapat 175 member dengan membership yang masih berlaku dan 825 member dengan membership kedaluwarsa.
-- Pertumbuhan jumlah member terdaftar belum diikuti pertumbuhan jumlah member aktif secara proporsional.
-
-### 6.2 Visitor Behavior
-
-- Total kunjungan mencapai 37.413 kunjungan.
-- Kunjungan member mencapai 35.913 kunjungan atau 95,99%.
-- Kunjungan non-member mencapai 1.500 kunjungan atau 4,01%.
-- Riwayat kunjungan dapat dimanfaatkan untuk memahami kebutuhan operasional dan mengidentifikasi tingkat keaktifan member.
-
-### 6.3 Revenue Contribution
-
-Total pendapatan dari transaksi pemasukan berstatus Lunas mencapai **Rp738.355.500**.
-
-| Revenue Source | Revenue | Contribution |
-|---|---:|---:|
-| Membership | Rp546.000.000 | 73,95% |
-| Penjualan Produk | Rp162.325.500 | 21,98% |
-| Kunjungan Harian | Rp30.030.000 | 4,07% |
-| **Total** | **Rp738.355.500** | **100%** |
-
-Membership merupakan sumber pendapatan utama sehingga pengelolaan retensi member memiliki peran penting dalam mendukung keberlanjutan pendapatan.
-
-### 6.4 Churn and Renewal
-
-| Outcome | Total Periods | Percentage of Labeled Periods |
-|---|---:|---:|
-| Renewal | 1.898 | 65,40% |
-| Churn | 1.004 | 34,60% |
-| Total Labeled | 2.902 | 100% |
-| Unknown | 207 | Excluded |
-
-- Tingkat keaktifan rendah berkaitan dengan risiko churn yang lebih tinggi.
-- Frekuensi kunjungan, recency, membership tenure, dan riwayat perpanjangan merupakan indikator yang relevan untuk dipertimbangkan dalam pengembangan model.
-- Jenis paket dapat digunakan sebagai fitur pendukung.
-- Pemilihan fitur perlu mempertimbangkan redundansi dan hasil evaluasi model.
-
-### 6.5 Activity Decline and Early Intervention
-
-- Sebanyak 1.379 periode membership (47,52%) mengalami penurunan aktivitas menjelang membership berakhir.
-- Kelompok Churn mengalami penurunan total frekuensi kunjungan sebesar 16,04%, sedangkan kelompok Renewal mengalami penurunan sebesar 8,11%.
-- Kelompok tanpa kunjungan pada kedua jendela observasi memiliki churn rate sebesar 87,80%.
-- Penurunan aktivitas saja belum cukup untuk mengidentifikasi risiko churn secara akurat.
-- Tingkat keaktifan, besarnya penurunan, dan riwayat kunjungan perlu dipertimbangkan secara bersamaan.
-- Segmentasi berbasis aturan dapat digunakan sebagai baseline intervensi dini pada H-7.
-
-Hasil visualisasi, pengujian statistik, dan interpretasi terperinci tersedia pada notebook EDA.
-
-## 7. Business Recommendations
-
-### 7.1 Membership Management
-
-- Mengintegrasikan data member dalam sistem pengelolaan terpusat.
-- Mempermudah proses pencarian data, pengecekan status, pendaftaran, dan perpanjangan membership.
-- Melakukan pemantauan masa berlaku membership secara berkala.
-
-### 7.2 Operational Management
-
-- Memanfaatkan informasi frekuensi, durasi, dan waktu kunjungan untuk mendukung pengelolaan fasilitas.
-- Melakukan pemantauan periode dengan aktivitas kunjungan tinggi.
-- Mengevaluasi kebutuhan operasional berdasarkan pola kunjungan pelanggan.
-
-### 7.3 Revenue and Sales
-
-- Memprioritaskan pengelolaan membership sebagai sumber pendapatan utama.
-- Mengevaluasi preferensi paket dan kontribusi pendapatan setiap layanan.
-- Memanfaatkan informasi penjualan produk untuk mendukung strategi penjualan.
-
-### 7.4 Retention and Early Intervention
-
-- Melakukan pemantauan risiko churn sebelum membership berakhir.
-- Memberikan reminder berdasarkan tingkat risiko dan karakteristik aktivitas member.
-- Mengevaluasi efektivitas strategi retensi menggunakan data operasional aktual.
-
-## 8. Recommendations for AI Engineer (AE)
-
-### 8.1 Prediction Objective
-
-Mengembangkan model klasifikasi untuk memprediksi kemungkinan member tidak memperpanjang membership berdasarkan informasi yang tersedia pada H-7 sebelum membership berakhir.
-
-| Parameter | Definition |
+| Level | Visit rate per 30 days |
 |---|---|
-| Unit of Analysis | Periode membership |
-| Unique Identifier | `id_riwayat` |
-| Member Identifier | `id_membership` |
-| Prediction Date | H-7 |
-| Outcome Date | H+7 |
-| Target Variable | `churn_label` |
-| Renewal | 0 |
-| Churn | 1 |
-| Unknown | NULL |
+| Jarang Aktif | 0 ≤ x < 4 |
+| Kurang Aktif | 4 ≤ x < 10 |
+| Aktif | 10 ≤ x < 16 |
+| Sangat Aktif | x ≥ 16 |
 
-Reaktivasi setelah renewal window tidak mengubah label churn pada periode membership sebelumnya.
+Kategori ini berasal dari kunjungan teramati, bukan profil internal generator. Jendela 30 hari dapat mencakup jeda antarmembership.
 
-### 8.2 Recommended Features
+### 5.4 Activity Change
 
-| Feature | Description |
-|---|---|
-| `visit_frequency_30d` | Jumlah kunjungan dalam 30 hari terakhir hingga prediction date |
-| `days_since_last_visit` | Jumlah hari sejak kunjungan terakhir |
-| `membership_tenure` | Lama bergabung hingga prediction date |
-| `renewal_count` | Jumlah perpanjangan sebelum periode membership yang sedang dianalisis |
-| `package_type` | Jenis paket membership |
+- Menurun: late < early.
+- Meningkat: late > early.
+- Stabil: late = early dan keduanya positif.
+- Tidak Ada Kunjungan: late = early = 0.
+- Unknown: jendela observasi tidak lengkap.
 
-### 8.3 Additional Feature Candidates
+Persentase perubahan tidak terdefinisi jika early = 0. Nilai kosong pada recency dapat menunjukkan belum ada riwayat kunjungan; nilai kosong pada rata-rata durasi dapat menunjukkan tidak ada kunjungan dalam jendela terkait. Jangan mengisi semua nilai kosong dengan nol secara otomatis.
 
-| Feature | Description |
-|---|---|
-| `avg_visit_duration` | Rata-rata durasi kunjungan dalam jendela observasi 30 hari |
-| `visit_rate_30d` | Frekuensi kunjungan yang dinormalisasi terhadap 30 hari observasi |
-| `activity_level` | Tingkat keaktifan berdasarkan visit rate |
-| `early_visit_frequency` | Frekuensi kunjungan pada H-28 hingga H-18 |
-| `late_visit_frequency` | Frekuensi kunjungan pada H-17 hingga H-7 |
-| `activity_change` | Persentase perubahan frekuensi kunjungan |
-| `activity_change_status` | Kategori perubahan aktivitas |
+## 6. Churn Labeling
 
-Fitur tambahan perlu dievaluasi melalui feature selection dan ablation study untuk mengetahui kontribusinya terhadap performa model.
+| Label | Status | Definition |
+|---|---|---|
+| 0 | Renewal | Periode berikutnya dimulai pada H+1 hingga H+7 dan telah teramati |
+| 1 | Churn | Tidak ada perpanjangan dalam renewal window yang telah teramati lengkap |
+| NULL | Unknown | Outcome belum dapat ditentukan |
 
-### 8.4 Activity Level Definition
+Reaktivasi setelah H+7 tidak mengubah label churn periode sebelumnya. `churn_labeled.parquet` digunakan untuk EDA outcome lengkap; file ini bukan hasil train/test split.
 
-| Activity Level | Visit Rate per 30 Days |
-|---|---|
-| Jarang Aktif | 0 hingga kurang dari 4 |
-| Kurang Aktif | 4 hingga kurang dari 10 |
-| Aktif | 10 hingga kurang dari 16 |
-| Sangat Aktif | 16 atau lebih |
+## 7. Usage Guidelines
 
-Kategori tersebut diturunkan dari data kunjungan yang teramati, bukan dari profil internal generator data sintetis.
+- Gunakan identifier sesuai unit analisis untuk menghindari penghitungan ganda.
+- Untuk status member, gunakan `member_status`; status historis tidak boleh dianggap sebagai status terkini pada sistem produksi.
+- Untuk pendapatan yang telah dibayar, filter `jenis_transaksi == "Pemasukan"` dan `status_pembayaran == "Lunas"` pada `transaction_analysis`.
+- Untuk pendapatan produk, gunakan `subtotal` pada `product_analysis` dengan filter pembayaran yang sesuai; jangan menjumlahkan total transaksi berulang pada level detail.
+- Untuk churn rate, gunakan `churn_labeled` dan hitung proporsi label 1 pada tingkat periode membership.
+- Untuk model AE, gunakan hanya fitur yang tersedia hingga H-7. Jangan gunakan `churn_status`, `next_start_date`, `renewal_gap_days`, atau target `churn_label` sebagai fitur. Atribut berbasis tanggal referensi seperti `sisa_hari`, `status_periode`, dan `lama_bergabung_hari` harus dikeluarkan atau dihitung ulang secara point-in-time.
+- Untuk FS, gunakan dataset sebagai referensi definisi indikator, bukan sebagai pengganti tabel operasional atau kontrak API.
 
-### 8.5 Activity Change Definition
+## 8. How to Load the Datasets
 
-| Status | Condition |
-|---|---|
-| Menurun | Late frequency lebih kecil daripada early frequency |
-| Meningkat | Late frequency lebih besar daripada early frequency |
-| Stabil | Kedua frekuensi sama dan lebih besar dari nol |
-| Tidak Ada Kunjungan | Kedua frekuensi bernilai nol |
-| Unknown | Jendela observasi tidak memenuhi kriteria |
+Install dependencies jika diperlukan:
 
-Persentase perubahan aktivitas tidak dapat dihitung apabila early visit frequency bernilai nol. Kondisi tersebut perlu ditangani secara eksplisit.
+```bash
+pip install pandas pyarrow
+```
 
-### 8.6 Data Leakage Prevention
+### 8.1 Load from GitHub (Recommended)
 
-- Seluruh fitur harus dihitung menggunakan informasi yang tersedia hingga prediction date.
-- Periode dengan target Unknown tidak digunakan sebagai data supervised training.
-- Kolom yang mengandung informasi outcome tidak digunakan sebagai fitur prediksi.
-- Kolom yang dihitung berdasarkan tanggal referensi setelah prediction date perlu dikeluarkan atau dihitung ulang secara point-in-time.
-- Metadata internal pembangkitan data sintetis tidak digunakan sebagai fitur model.
+Gunakan Raw GitHub URL berikut untuk membaca dataset langsung dari Google Colab. URL menggunakan commit hash agar versi dataset konsisten. Repository harus dapat diakses; jika private, gunakan akses GitHub yang sah atau opsi lokal.
 
-Contoh kolom yang tidak boleh digunakan langsung sebagai fitur:
+```python
+import pandas as pd
 
-| Column | Reason |
-|---|---|
-| `churn_label` | Target variable |
-| `churn_status` | Representasi outcome |
-| `next_start_date` | Informasi periode berikutnya |
-| `renewal_gap_days` | Informasi perpanjangan setelah periode berakhir |
-| `status_periode` | Status berdasarkan tanggal referensi dataset |
-| `sisa_hari` | Dihitung berdasarkan tanggal referensi dataset |
-| `lama_bergabung_hari` | Dihitung berdasarkan tanggal referensi dataset |
-| `activity_profile` | Metadata internal generator |
-| `renewal_probability` | Probabilitas internal generator |
-| `has_pre_expiry_decline` | Metadata internal generator |
+BASE_PATH = "https://raw.githubusercontent.com/Asah-A26-CS109/summit-gym-dataset/38b06714cdf592854a593c61d91bde7276c36fec/dataset_prepared/"
 
-### 8.7 Model Evaluation
+membership_df = pd.read_parquet(BASE_PATH + "membership.parquet")
+membership_analysis_df = pd.read_parquet(BASE_PATH + "membership_analysis.parquet")
+member_status_df = pd.read_parquet(BASE_PATH + "member_status.parquet")
+visit_analysis_df = pd.read_parquet(BASE_PATH + "visit_analysis.parquet")
+transaction_analysis_df = pd.read_parquet(BASE_PATH + "transaction_analysis.parquet")
+product_analysis_df = pd.read_parquet(BASE_PATH + "product_analysis.parquet")
+churn_analysis_df = pd.read_parquet(BASE_PATH + "churn_analysis.parquet")
+churn_labeled_df = pd.read_parquet(BASE_PATH + "churn_labeled.parquet")
+```
 
-- Menggunakan temporal train-validation-test split.
-- Memastikan outcome data training telah tersedia sebelum batas waktu pelatihan.
-- Memperhatikan keberadaan beberapa periode membership dari member yang sama.
-- Menggunakan baseline model sebagai pembanding.
-- Mengevaluasi precision, recall, F1-score, ROC-AUC, PR-AUC, dan confusion matrix.
-- Menentukan threshold klasifikasi berdasarkan data validasi.
-- Mengevaluasi performa akhir menggunakan test set yang tidak digunakan dalam pengembangan model.
 
-### 8.8 Rule-Based Baseline
+### 8.2 Load from Local Directory
 
-| Priority | Proposed Condition |
-|---|---|
-| Critical | Tidak ada kunjungan pada kedua jendela observasi atau Jarang Aktif |
-| High | Kurang Aktif atau penurunan aktivitas lebih dari 50% |
-| Medium | Aktivitas Menurun atau Stabil yang tidak memenuhi prioritas sebelumnya |
-| Low | Aktivitas Meningkat yang tidak memenuhi prioritas sebelumnya |
+Jika repository `summit-gym-dataset` sudah di-clone atau diunduh, jalankan kode berikut dari root repository:
 
-Aturan diterapkan secara berurutan dari Critical hingga Low.
+```python
+from pathlib import Path
+import pandas as pd
 
-Segmentasi ini merupakan baseline eksploratif dan perlu dievaluasi pada data pengujian terpisah. Kategori tersebut bukan hasil prediksi model machine learning.
+BASE_PATH = Path("dataset_prepared")
 
-## 9. Recommendations for Full Stack (FS)
+membership_df = pd.read_parquet(BASE_PATH / "membership.parquet")
+membership_analysis_df = pd.read_parquet(BASE_PATH / "membership_analysis.parquet")
+member_status_df = pd.read_parquet(BASE_PATH / "member_status.parquet")
+visit_analysis_df = pd.read_parquet(BASE_PATH / "visit_analysis.parquet")
+transaction_analysis_df = pd.read_parquet(BASE_PATH / "transaction_analysis.parquet")
+product_analysis_df = pd.read_parquet(BASE_PATH / "product_analysis.parquet")
+churn_analysis_df = pd.read_parquet(BASE_PATH / "churn_analysis.parquet")
+churn_labeled_df = pd.read_parquet(BASE_PATH / "churn_labeled.parquet")
+```
 
-### 9.1 Membership Management
 
-Informasi yang direkomendasikan untuk mendukung pengelolaan membership:
+Sesuaikan `BASE_PATH` dengan working directory. Jika menggunakan repository `summit-gym-ds` dari root repository, gunakan `Path("EDA/dataset_prepared")`. Jika dijalankan dari folder dataset, gunakan `Path(".")`.
 
-| Information | Purpose |
-|---|---|
-| Member ID | Identifikasi member |
-| Member Name | Pencarian dan identifikasi |
-| Membership Package | Informasi layanan |
-| Start Date | Informasi awal membership |
-| Expiry Date | Pemantauan masa berlaku |
-| Membership Status | Pengecekan status keanggotaan |
-| Remaining Days | Informasi sisa masa aktif |
-| Membership History | Riwayat keanggotaan |
+## 9. Reproducibility and Limitations
 
-### 9.2 Dashboard Information
+Dataset disiapkan melalui notebook `01_EDA_Preparation.ipynb` dan digunakan pada `02_EDA_SG.ipynb`. Gunakan versi clean V2 dan konfigurasi observasi yang sama untuk regenerasi.
 
-| Indicator | Purpose |
-|---|---|
-| Total Registered Members | Pemantauan jumlah member |
-| Active Members | Pemantauan membership aktif |
-| Expiring Soon | Identifikasi membership segera berakhir |
-| Expired Members | Pemantauan membership kedaluwarsa |
-| New Memberships | Pemantauan pertumbuhan |
-| Renewals | Pemantauan perpanjangan |
-| Reactivations | Pemantauan member yang kembali |
-| Total Visits | Pemantauan aktivitas pelanggan |
-| Churn Rate | Pemantauan outcome membership |
+Data sintetis tidak membuktikan perilaku pelanggan aktual, hubungan sebab-akibat, efektivitas reminder, atau peningkatan efisiensi operasional. Satu member dapat memiliki beberapa periode membership. Validasi model harus menggunakan pembagian data yang sesuai dan mencegah kebocoran informasi masa depan.
 
-Indikator tambahan terkait pendapatan, preferensi paket, dan penjualan produk dapat dipertimbangkan sesuai ruang lingkup pengembangan sistem.
-
-### 9.3 Membership Status
-
-| Status | Definition |
-|---|---|
-| Aktif | Membership berlaku dan memiliki sisa masa aktif lebih dari 7 hari |
-| Segera Berakhir | Membership berlaku dan memiliki sisa masa aktif 0–7 hari |
-| Kedaluwarsa | Tanggal berakhir membership telah terlewati |
-| Belum Aktif | Tanggal mulai membership belum tercapai |
-
-Status membership perlu dihitung secara dinamis berdasarkan tanggal operasional sistem, bukan menggunakan status historis dari prepared dataset.
-
-### 9.4 Churn Prediction Integration
-
-Informasi yang dapat dipertimbangkan dalam integrasi hasil prediksi model AE:
-
-| Proposed Field | Description |
-|---|---|
-| `id_membership` | Identitas membership |
-| `id_riwayat` | Identitas periode membership |
-| `prediction_date` | Tanggal prediksi |
-| `churn_probability` | Probabilitas churn dari model |
-| `predicted_churn` | Hasil klasifikasi churn |
-| `risk_level` | Kategori risiko berdasarkan aturan atau threshold yang disepakati |
-| `model_version` | Versi model yang digunakan |
-
-Struktur tersebut merupakan usulan kebutuhan integrasi, bukan API contract final. Nama field, tipe data, threshold, dan mekanisme integrasi perlu disepakati bersama tim AE dan FS.
-
-### 9.5 Reminder and Early Intervention
-
-| Priority | Proposed Action |
-|---|---|
-| Critical | Reminder personal dan pendekatan langsung |
-| High | Reminder proaktif dan pemantauan aktivitas |
-| Medium | Reminder perpanjangan dan pemantauan berkala |
-| Low | Reminder perpanjangan reguler |
-
-Sistem dapat mendukung penyusunan draft reminder berdasarkan karakteristik member dan hasil prediksi risiko churn.
-
-Keputusan pengiriman reminder tetap berada pada pengelola Summit Gym sesuai mekanisme sistem yang disepakati.
-
-## 10. Analysis Limitations
-
-- Dataset merupakan data sintetis berdasarkan struktur data operasional Summit Gym.
-- Pola yang ditemukan dipengaruhi oleh parameter pembangkitan data.
-- Hasil analisis belum dapat dianggap sebagai representasi perilaku member aktual.
-- Periode November 2026 tidak mencakup satu bulan penuh.
-- Churn dianalisis pada tingkat periode membership, bukan individu member.
-- Satu member dapat memiliki beberapa periode membership.
-- Analisis pendapatan tidak mencakup analisis laba bersih dan profitabilitas secara menyeluruh.
-- Hubungan statistik tidak menunjukkan hubungan sebab-akibat.
-- Segmentasi risiko dan strategi intervensi memerlukan validasi menggunakan data pengujian terpisah.
-- Efektivitas reminder dan peningkatan efisiensi pengelolaan membership belum dapat diukur tanpa data operasional aktual.
-
-## 11. Reproducibility
-
-### 11.1 Environment
-
-Analisis dikembangkan menggunakan Python pada Google Colab.
-
-Library yang digunakan:
-
-- Pandas
-- NumPy
-- Matplotlib
-- Seaborn
-- SciPy
-- PyArrow
-
-### 11.2 Execution Order
-
-1. Pastikan dataset clean V2 tersedia.
-2. Jalankan `01_EDA_Preparation.ipynb`.
-3. Pastikan seluruh prepared dataset berhasil dihasilkan.
-4. Sesuaikan `BASE_PATH` pada notebook EDA apabila diperlukan.
-5. Jalankan `02_EDA_SG.ipynb` secara berurutan menggunakan Run All.
-6. Periksa konsistensi hasil agregasi, visualisasi, pengujian statistik, dan interpretasi.
-
-### 11.3 Analysis Configuration
-
-| Configuration | Value |
-|---|---|
-| `OBSERVATION_START` | 2025-01-01 |
-| `OBSERVATION_END` | 2026-11-22 |
-| `REFERENCE_DATE` | 2026-11-22 |
-| `RENEWAL_WINDOW` | 7 days |
-| `PREDICTION_WINDOW` | 7 days |
-| `CHURN_CUTOFF_DATE` | 2026-11-15 |
-| `EXPIRING_WINDOW` | 7 days |
-
-Penggunaan dataset dan konfigurasi yang sama diperlukan untuk menjaga konsistensi hasil analisis.
+Dokumentasi dimensi dan nama kolom diperiksa melalui metadata Parquet; definisi transformasi mengikuti rancangan notebook EDA. Validasi isi baris, nilai kosong, keunikan identifier, dan konsistensi relasi perlu dilakukan dengan menjalankan notebook preparation.
 
 ---
-
-**Project:** Summit Gym — Capstone Project
-
-**Program:** Asah 2026
-
-**Team ID:** A26-CS109
-
-**Division:** Data Science
-
+**Project:** Summit Gym — Capstone Project  
+**Program:** Asah 2026  
+**Team:** A26-CS109  
+**Division:** Data Science  
 **Dataset Version:** V2
