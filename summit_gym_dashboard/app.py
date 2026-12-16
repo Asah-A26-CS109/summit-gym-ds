@@ -1,8 +1,15 @@
 import streamlit as st
+from pathlib import Path
 from components.ui import pasang_gaya
 
+BASE_DIR = Path(__file__).resolve().parent
+
 st.set_page_config(page_title="Summit Gym Analitik", page_icon="🏋️", layout="wide")
-st.logo("assets/logo.svg", size="large", icon_image="assets/ikon.svg")
+st.logo(
+    str(BASE_DIR / "assets" / "logo.svg"),
+    size="large",
+    icon_image=str(BASE_DIR / "assets" / "ikon.svg")
+)
 pasang_gaya()
 
 st.navigation([
