@@ -1,0 +1,18 @@
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#18181B"
+backgroundColor = "#FAFAFA"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#0F172A"
+borderColor = "#E5E7EB"
+baseRadius = "8px"
+font = "'Segoe UI', system-ui, sans-serif"
+
+[theme.sidebar]
+backgroundColor = "#151518"
+secondaryBackgroundColor = "#252528"
+textColor = "#D4D4D8"
+borderColor = "#2E2E32"
