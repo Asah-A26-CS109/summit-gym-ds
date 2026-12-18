@@ -1,0 +1,179 @@
+PARAMETER FINAL SYNTHETIC DATA GENERATOR V2 (REVISI) — SUMMIT GYM
+
+Model utama: Supervised Learning (Churn Prediction). Model pembanding: Anomaly Detection.
+Revisi 7 Desember 2026. Disesuaikan dengan proses yang benar-benar dijalankan (README) dan hasil pengukuran pada CSV final (riwayat_membership_clean.csv, kunjungan_clean.csv, simulation_metadata_rebuilt.csv).
+
+RIWAYAT REVISI (dibanding Parameter_Final_Summit_Gym_V2.txt)
+
+-   Bagian 2: rentang frekuensi dasar dinyatakan sebagai acuan, bukan batas keras; ditambah realisasi.
+-   Bagian 3: perilaku di batas kategori diperjelas; ditambah realisasi transisi.
+-   Bagian 4: batas peluang renewal 5%–95% dinyatakan diterapkan (sebelumnya usulan).
+-   Bagian 7: atribut jenis_periode dinyatakan sudah disepakati dengan FS (sebelumnya perlu konfirmasi); definisi "paket tetap 90% / berganti 10%" diperjelas (per transisi antarperiode).
+-   Bagian 8: preferensi jam dipilih ulang per periode membership (bukan satu per member); aturan kunjungan non-member diperjelas.
+-   Bagian 10: distribusi enam jenis anomali acak (bukan merata); definisi operasional tiga anomali ditambahkan.
+-   Bagian 13: definisi label churn dan renewal ditulis lengkap.
+-   Bagian 16: estimasi lama diganti hasil aktual; checklist diperbarui.
+-   Catatan implementasi: lima master ditulis apa adanya setelah perbaikan; id_detail_transaksi ditambahkan; format tanggal diseragamkan ke yyyy-mm-dd dan tanggal_transaksi bertipe DATETIME (bagian 1 dan 11).
+
+1. Parameter umum
+
+-   Random seed: 42.
+-   Periode data: 1 Januari 2025–22 November 2026.
+-   Pengunjung: 1.500; member: 1.000; non-member: 500 (pengunjung tanpa membership).
+-   Kunjungan non-member: 1.500.
+-   Jumlah periode membership, kunjungan member, transaksi dan detail transaksi: dinamis. Aktual: 3.109 periode; 35.913 kunjungan member; 8.416 transaksi; 9.426 baris detail transaksi.
+-   Pertahankan lima master: Produk, Paket, Pengunjung, Membership, Kategori Transaksi. Perubahan kecil setelah audit: dua baris Pengunjung (nama atau alamat) diubah, dan no_telp tersimpan tanpa angka 0 di depan (11 digit, tipe teks).
+-   Generate ulang empat dataset: Riwayat Membership, Kunjungan, Transaksi, Detail Transaksi. Detail Transaksi diberi kolom primary key id_detail_transaksi.
+-   Hasil V2 menggantikan empat dataset lama pada versi V2, bukan append ke V1.
+-   Format tanggal dan tipe data waktu (seragam di seluruh CSV):
+    -   DATE, format yyyy-mm-dd: membership.tanggal_daftar; riwayat_membership.tanggal_mulai dan tanggal_akhir; kunjungan.tanggal_kunjungan; simulation_metadata.decline_start_date dan anomaly_start_date.
+    -   TIME, format HH:MM:SS: kunjungan.waktu_check_in dan waktu_check_out.
+    -   DATETIME, format yyyy-mm-dd HH:MM:SS: transaksi.tanggal_transaksi (satu-satunya kolom bertipe DATETIME). Detik selalu 00; presisi detik tidak dipertahankan.
+    -   Format dd/mm/yyyy tidak dipakai lagi. Setiap kolom tanggal dibaca dengan format eksplisit (%Y-%m-%d, atau %Y-%m-%d %H:%M:%S untuk tanggal_transaksi), tanpa dayfirst dan tanpa format='mixed'. Format campuran dalam satu kolom atau tanggal yang tidak ada di kalender harus menghasilkan error.
+
+2. Distribusi keaktifan awal
+
+-   Sangat aktif: 150 member (15%); 16–25 kunjungan/bulan; renewal dasar 85%.
+-   Aktif: 350 member (35%); 10–16 kunjungan/bulan; renewal dasar 70%.
+-   Kurang aktif: 300 member (30%); 4–10 kunjungan/bulan; renewal dasar 45%.
+-   Jarang aktif: 200 member (20%); 0–4 kunjungan/bulan; renewal dasar 20%.
+-   Setiap member memiliki kebiasaan sendiri. Rentang frekuensi di atas adalah acuan dasar, bukan batas keras. Member aktif dapat churn dan member jarang aktif dapat renewal. Profil internal bukan fitur ML.
+-   Realisasi (periode `baru`): 350 aktif, 300 kurang aktif, 200 jarang aktif, 150 sangat aktif; persis 15/35/30/20%.
+-   Realisasi frekuensi per periode, hanya periode tanpa penurunan dan tanpa anomali dengan panjang minimal 28 hari: rata-rata sangat aktif 19,8; aktif 12,8; kurang aktif 6,6; jarang aktif 2,0. Berada dalam rentang acuan pada 84,6% / 87,2% / 93,8% / 100% periode. Pada seluruh periode, rata-rata per 30 hari 17,4 / 11,4 / 6,0 / 1,8; jumlah per periode maksimum 32 (70 periode melampaui 25).
+
+3. Perubahan keaktifan antarperiode
+
+-   Tetap: 70%; naik satu tingkat: 15%; turun satu tingkat: 15%.
+-   Pada batas kategori tertinggi/terendah, perubahan yang melampaui batas tidak dilakukan (member tetap di kategori tersebut). Akibatnya porsi "tetap" keseluruhan lebih besar dari 70%.
+-   Realisasi (2.109 transisi): tetap 77,5% (1.635); naik 8,8% (185); turun 13,7% (289). Per kategori: sangat aktif tetap 85,1%, turun 14,9%; aktif tetap 70,1%, naik 16,4%, turun 13,4%; kurang aktif tetap 72,2%, naik 11,6%, turun 16,2%; jarang aktif tetap 90,0%, naik 10,0% (n=120, selisih dari 15% masih wajar secara statistik).
+
+4. Probabilitas renewal dan churn
+
+-   Probabilitas dasar churn: sangat aktif 15%, aktif 30%, kurang aktif 55%, jarang aktif 80%.
+-   Bonus setiap renewal sebelumnya: +3 poin persentase (pp), maksimum +15 pp.
+-   Bonus paket Gym + Treadmill: +5 pp.
+-   Penurunan aktivitas: pengurangan 10–25 pp.
+-   Batas peluang renewal: minimum 5%, maksimum 95% (diterapkan; rata-rata renewal_probability 0,6594).
+-   Keaktifan adalah faktor utama. Renewal tidak dibatasi jumlah tetap; periode pertama cenderung lebih rentan churn.
+-   Gender, alamat dan pembelian produk tidak memengaruhi peluang renewal.
+-   Jangan menurunkan peluang dasar hanya untuk mengejar proporsi churn tertentu.
+-   Realisasi churn per kategori: sangat aktif 11,4%; aktif 28,0%; kurang aktif 54,4%; jarang aktif 79,9%. Sedikit di bawah peluang dasar karena bonus renewal dan bonus paket, dikurangi efek penurunan.
+-   Pemeriksaan langsung pada renewal_probability metadata: bonus per renewal sebelumnya sekitar +3 pp; bonus paket Treadmill sekitar +5 pp; pengurangan akibat penurunan rata-rata sekitar 16 pp, maksimum 25 pp (perkiraan karena bonus dihitung ulang; batas bawah 10 pp belum terkonfirmasi).
+
+5. Waktu renewal
+
+-   H = tanggal akhir membership.
+-   H+1 sampai H+2: 70%; H+3 sampai H+7: 30% dari kelompok renewal. Aktual: 70,2% / 29,8%.
+-   Minimum jeda H+1, maksimum H+7. Jumlah renewal dinamis.
+-   Tidak memulai periode baru hingga H+7 berarti churn jika observasi mencukupi.
+
+6. Reaktivasi
+
+-   Dari kelompok churn: 20% reaktivasi, 80% tidak kembali dalam simulasi. Aktual: 211 periode reaktivasi = 21,0% dari 1.004 periode churn.
+-   Distribusi khusus kelompok reaktivasi: H+8–15 (50%), H+16–30 (35%), H+31–60 (15%). Aktual: 50,2% / 35,5% / 14,2%.
+-   Batas reaktivasi H+60. ID membership tetap sama, riwayat baru dibuat, label churn periode sebelumnya tidak berubah. Member dapat renewal atau churn kembali.
+
+7. Riwayat membership dan paket
+
+-   Durasi satu bulan kalender; periode pertama mulai sesuai tanggal daftar; tanggal akhir inklusif.
+-   Tidak overlap; jeda minimum satu hari. Contoh: 1 Februari–1 Maret, 2 Maret–2 April.
+-   Paket tetap 90%, berganti 10%, dihitung per transisi antarperiode. Aktual: 202 pergantian dari 2.109 transisi (9,6%). Dihitung per member, 148 dari 1.000 member (14,8%) pernah berganti paket sekurang-kurangnya sekali; angka ini tidak sebanding dengan 10% karena penyebutnya berbeda.
+-   Atribut jenis_periode: baru (periode pertama), perpanjangan (H+1–7), reaktivasi (H+8–60). Sudah disepakati dengan FS dan tercantum di kamus data final. Aktual: baru 1.000; perpanjangan 1.898; reaktivasi 211.
+-   Jumlah renewal per member (aktual): 0 renewal 473 member; 1 renewal 194; 2 renewal 86; 3 renewal 66; 4 renewal 41; 5 atau lebih 140; rata-rata 1,898; maksimum 20.
+
+8. Kunjungan
+
+-   Frekuensi dasar 0–25 per bulan (acuan; lihat bagian 2); maksimum satu kunjungan member per hari (aktual: 0 pelanggaran pada 35.913 kunjungan member).
+-   Durasi 45–150 menit; 30 loker; penggunaan loker tidak overlap.
+-   Jam operasional Senin–Sabtu 05.00–21.00; Minggu 06.00–17.00.
+-   Kunjungan member hanya selama membership aktif; non-member 1.500 kunjungan.
+-   Kunjungan non-member dipilih dari seluruh 1.500 pengunjung. Jika pengunjung tersebut kelak punya membership, kunjungannya ditempatkan sebelum tanggal daftar. Pengunjung non-member boleh berkunjung lebih dari sekali dalam sehari asalkan jam tidak tumpang tindih.
+-   Preferensi awal: pagi 25% (250 member, 05.00–10.00); siang 15% (150, 10.00–14.00); sore 30% (300, 14.00–18.00); malam 20% (200, 18.00–21.00); fleksibel 10% (100, jam operasional).
+-   Preferensi jam dipilih ulang pada setiap periode membership, bukan satu kali per member (aktual: 499 dari 574 member dengan lebih dari satu periode berganti slot dominan antarperiode).
+-   Konsistensi waktu: 80% mengikuti kebiasaan, 20% di luar kebiasaan. Durasi dan jam datang memiliki kecenderungan individual; tetap sesuai jam operasional.
+-   Realisasi distribusi jam check-in kunjungan member: pagi (05–10) 29,9%; siang (10–14) 20,7%; sore (14–18) 30,0%; malam (18–22) 19,4%. Rata-rata porsi slot dominan per periode (periode tanpa penurunan dan anomali, minimal 8 kunjungan): 74,6% (median 77,8%), mendekati 80% dan masih mencakup member fleksibel yang tidak punya slot dominan.
+
+9. Penurunan aktivitas menjelang jatuh tempo (revisi final)
+
+-   Probabilitas penurunan: 30% per periode; tanpa penurunan khusus: 70%. Aktual: 911 dari 3.109 periode (29,3%).
+-   Awal penurunan: H-21 sampai H-14. Aktual: 100% pada H-14 sampai H-21, median H-17.
+-   Besar penurunan frekuensi: 40–80% (persentase, bukan jumlah tetap). Aktual: 0,40–0,80, rata-rata 0,60.
+-   Pengurangan peluang renewal: 10–25 pp (lihat bagian 4).
+-   Prediksi H-7; waktu pengamatan penurunan 7–14 hari.
+-   Penurunan dapat bertahap atau mendadak; dibentuk sebelum keputusan renewal.
+-   Penurunan meningkatkan risiko churn tetapi tidak otomatis menyebabkan churn. Member tanpa penurunan juga dapat churn. Aktual: penurunan terdapat pada 39,2% kelompok churn (394/1.004) dan 23,5% kelompok renewal (446/1.898); peluang churn 46,9% dengan penurunan vs 29,6% tanpa penurunan.
+-   Metadata penurunan dipisahkan; model hanya menggunakan informasi tersedia hingga H-7.
+-   Aturan lama 75% kelompok churn dan 10–15% kelompok renewal mengalami penurunan tidak lagi menjadi aturan langsung generator.
+
+10. Anomali tambahan
+
+-   Probabilitas: 10% per periode; tanpa anomali tambahan: 90%. Aktual: 296 periode (9,5%).
+-   Jenis: penurunan frekuensi, peningkatan frekuensi, perubahan durasi, perubahan jam, kunjungan tidak teratur, jeda kunjungan panjang.
+-   Pemilihan jenis dilakukan acak (bukan merata). Aktual: perubahan jam 57; penurunan frekuensi 55; peningkatan frekuensi 54; jeda kunjungan panjang 46; kunjungan tidak teratur 43; perubahan durasi 41.
+-   Dapat terjadi sepanjang periode aktif, pada kelompok renewal maupun churn; tidak otomatis menyebabkan churn. Seluruh 296 anomaly_start_date berada di dalam periode riwayatnya.
+-   Anomali penurunan frekuensi tidak dicampur dengan penurunan menjelang jatuh tempo. Keduanya dapat terjadi pada periode sama, tetapi metadata terpisah.
+-   Definisi operasional (keputusan implementasi, tidak diatur parameter awal):
+    -   Jeda kunjungan panjang: jeda 12–18 hari sejak anomaly_start_date.
+    -   Perubahan durasi: durasi dipilih dari 45–65 atau 120–150 menit (dipotong jam tutup).
+    -   Kunjungan tidak teratur: kunjungan dibentuk dalam klaster yang dipisahkan 6–11 hari kosong; frekuensi target dipertahankan dengan memperbesar ukuran klaster.
+
+11. Transaksi
+
+Harga paket: - ID 1: Gym 1 Hari — Rp15.000. - ID 2: Gym 1 Bulan — Rp150.000. - ID 3: Gym + Treadmill 1 Hari — Rp25.000. - ID 4: Gym + Treadmill 1 Bulan — Rp200.000.
+
+Aturan: - Satu transaksi membership setiap periode, termasuk reaktivasi; satu transaksi harian setiap kunjungan non-member. - Transaksi produk: 10% seluruh kunjungan. - Metode pembayaran: Cash, Transfer, QRIS. - Membership dan non-member: 100% lunas. Produk: 90% lunas, 10% belum bayar. - Listrik dan air setiap bulan; gaji karyawan setiap bulan; 20 pengeluaran insidental. - Nominal membership sesuai harga paket; nominal produk sesuai total detail. - Relasi membership: id_riwayat terisi, id_kunjungan NULL. - Relasi kunjungan harian dan produk: id_riwayat NULL, id_kunjungan terisi. - Relasi pengeluaran: keduanya NULL.
+
+Tipe data tanggal: tanggal_transaksi bertipe DATETIME (yyyy-mm-dd HH:MM:SS, detik 00); kolom tanggal lain pada tabel kunjungan dan riwayat bertipe DATE. Bagian tanggal tanggal_transaksi harus sama dengan tanggal_mulai periode (transaksi membership) atau tanggal_kunjungan (transaksi harian dan produk), dan jam transaksi harian dan produk berada dalam rentang check-in sampai check-out kunjungannya. Bagian tanggal tidak boleh dibandingkan dengan kolom DATE sebagai string utuh; bandingkan bagian tanggalnya saja.
+
+Aktual: 8.416 transaksi (Membership 3.109; Kunjungan Harian 1.500; Penjualan Produk 3.741; Pengeluaran 66 = listrik dan air 23, gaji 23, insidental 20). Produk: lunas 3.367, belum bayar 374. Metode: QRIS 2.870; Transfer 2.802; Cash 2.744.
+
+12. Detail transaksi
+
+-   Khusus transaksi pembelian produk.
+-   1–4 jenis produk berbeda per transaksi; 1–3 item per jenis.
+-   Harga satuan sesuai master Produk; tidak ada produk duplikat dalam satu transaksi.
+-   Subtotal = jumlah item × harga satuan.
+-   Total transaksi = jumlah seluruh subtotal; wajib konsisten dengan tabel Transaksi.
+-   Primary key: id_detail_transaksi. Kunci alami (id_transaksi, id_produk) tetap unik. Aktual: 9.426 baris untuk 3.741 transaksi produk.
+
+13. Supervised Learning
+
+-   Tujuan: prediksi risiko churn; Binary Classification; unit analisis per periode membership.
+-   Prediksi H-7; batas outcome H+7; renewal = 0, churn = 1, belum diketahui = NULL.
+-   Definisi label: renewal = periode berikutnya (ID membership sama) dimulai H+1 sampai H+7. Churn = tidak ada periode lanjutan sampai H+7, atau periode lanjutan dimulai H+8 sampai H+60 (reaktivasi tidak mengubah label churn periode sebelumnya). NULL = jatuh tempo setelah 15 November 2026 tanpa periode lanjutan.
+-   Akhir observasi 22 November 2026; batas jatuh tempo untuk observasi penuh 15 November 2026.
+-   Informasi setelah H-7 tidak digunakan sebagai fitur.
+-   Fitur utama: visit_frequency_30d (frekuensi 30 hari terakhir), days_since_last_visit (recency), membership_tenure (lama menjadi member), renewal_count (renewal sebelumnya), package_type (jenis paket).
+-   Fitur tambahan untuk evaluasi: visit_frequency_90d, visit_decline_rate, visit_frequency_change, visit_trend, visit_consistency, avg_visit_duration, avg_visit_interval, activity_level.
+-   Fitur dihitung dari data operasional, bukan profil internal generator.
+-   Status: pelabelan dan pembagian train/test belum dimulai.
+
+14. Anomaly Detection
+
+-   Model pembanding, Unsupervised Learning, mendeteksi perubahan perilaku member.
+-   Unit per periode membership; deteksi H-7; observasi 30 dan 90 hari terakhir.
+-   Output anomaly score dan status anomali.
+-   Label churn hanya untuk evaluasi, bukan training.
+-   Fitur: frekuensi, recency, perubahan aktivitas, konsistensi, durasi, riwayat membership.
+-   Anomali tidak otomatis berarti churn.
+
+15. Metadata internal simulasi
+
+File: simulation_metadata.csv - id_riwayat: ID periode membership. - activity_profile: profil keaktifan internal. - has_pre_expiry_decline: status penurunan menjelang jatuh tempo. - decline_start_date: tanggal awal penurunan. - decline_rate: besar penurunan. - has_anomaly: status anomali tambahan. - anomaly_type: jenis anomali tambahan. - anomaly_start_date: tanggal awal anomali. - renewal_probability: probabilitas renewal internal. - Metadata hanya untuk dokumentasi, validasi dan evaluasi simulasi; bukan fitur ML atau tabel operasional FS.
+-   Aktual: 3.109 baris, satu per id_riwayat. Format tanggal yang dibakukan: yyyy-mm-dd (DATE). Catatan: salinan simulation_metadata_rebuilt.csv yang diperiksa pada revisi ini menulis decline_start_date dan anomaly_start_date sebagai dd/mm/yyyy (911 dan 296 baris). Salinan tersebut mungkin bukan versi terbaru; pada versi terbaru format tanggal harus yyyy-mm-dd atau dibaca dengan format eksplisit.
+
+16. Hasil aktual dan evaluasi generation
+
+Estimasi simulasi kasar sebelumnya (bukan target wajib): 1.000 member, sekitar 3.800 periode, churn seluruh periode sekitar 26%, churn periode pertama sekitar 43%.
+
+Hasil aktual V2: 3.109 periode; churn seluruh periode 34,6% (1.004 churn dari 2.902 periode dengan outcome; renewal 1.898; NULL 207); churn periode pertama 47,6% (444/932); churn periode berikutnya 28,4% (560/1.970). Selisih dari estimasi terutama karena jumlah periode lebih sedikit dari perkiraan; peluang dasar tidak diturunkan untuk mengejar proporsi tertentu.
+
+Checklist setelah generation: - [x] Jumlah baris seluruh sembilan dataset. - [x] Distribusi tingkat keaktifan (bagian 2) dan frekuensi kunjungan per profil (bagian 2). - [x] Distribusi jumlah renewal (bagian 7). - [x] Jumlah dan proporsi churn aktual. - [x] Proporsi churn periode pertama dan berikutnya. - [x] Jumlah renewal, reaktivasi dan outcome belum diketahui. - [x] Proporsi churn berdasarkan tingkat keaktifan. - [x] Distribusi penurunan aktivitas dan anomali tambahan. - [x] Perbandingan perilaku member churn dan renewal (penurunan 39,2% vs 23,5%; indikasi tidak langsung dari laju kunjungan H-7 sampai H). - [x] Validasi PK, FK, missing value, duplikasi, tipe data, tanggal dan nominal transaksi (validator dan audit_data.py: 181 lolos, 0 error, 1 warning, 14 info). - [x] Dokumentasi parameter, seed, asumsi dan keterbatasan synthetic data (README).
+
+Catatan
+
+-   Keputusan teknis yang awalnya usulan dan kini diterapkan: batas probabilitas renewal minimum 5%, maksimum 95%; distribusi enam jenis anomali acak (bukan merata); definisi operasional anomali pada bagian 10.
+-   jenis_periode sudah dikonfirmasi dengan FS.
+-   Penyimpanan: Google Drive melalui Google Colab.
+-   Perbaikan pasca-regenerasi (jam dua kunjungan, nama dan alamat dua pengunjung, id_detail_transaksi, format file) dilakukan langsung pada CSV final; menjalankan ulang generator menghilangkannya.
+-   Dataset sintetis tidak membuktikan pola perilaku member gym sebenarnya.
