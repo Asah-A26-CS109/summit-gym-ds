@@ -88,14 +88,15 @@ h2, h3 { color:#18181B; letter-spacing:-.015em; }
 }
 
 .kartu-ikon__ikon {
-    flex: 0 0 44px;
-    width: 44px;
-    height: 44px;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    align-self: flex-start;  
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: 10px;
-    font-size: 1.15rem;
+    border-radius: 8px;
+    font-size: 1rem;
     line-height: 1;
 }
 .panel { background:#FFFFFF; border:1px solid #E7E9EE; border-radius:13px; padding:17px 18px; min-height:100%; }
