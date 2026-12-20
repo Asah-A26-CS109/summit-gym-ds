@@ -127,7 +127,7 @@ Untuk memakai data dari API saat pengembangan lokal, buat `.streamlit/secrets.to
 
 ```toml
 USE_MOCK = false
-API_URL = "https://alamat-backend-anda"
+API_URL = "[https://summit-gym-backend.onrender.com/api/v1"
 API_KEY = "kunci-rahasia"
 TANGGAL_ACUAN = "2026-11-22"
 ```
