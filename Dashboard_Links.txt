@@ -1,0 +1,2 @@
+1. Akses Dashboard: https://summitgymdashboard.streamlit.app
+2. Akses Bukti Dashboard: https://drive.google.com/drive/folders/1qIeWLI2OaIBeZr3qRG3JMezzsUDWubO-?usp=share_link 
