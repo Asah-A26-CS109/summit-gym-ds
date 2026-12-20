@@ -1,6 +1,6 @@
 # Summit Gym Analitik
 
-Dasbor analitik berbasis **Streamlit** untuk memantau performa Summit Gym: membership, kunjungan, pendapatan, churn & renewal, serta perubahan aktivitas member menjelang membership berakhir. Metrik dan definisinya disusun mengikuti hasil _Exploratory Data Analysis_ (EDA) Summit Gym, dan dasbor ini disiapkan oleh tim Full-Stack (FS).
+Dasbor analitik berbasis **Streamlit** untuk memantau performa Summit Gym: membership, kunjungan, pendapatan, churn & renewal, serta perubahan aktivitas member menjelang membership berakhir. Metrik dan definisinya disusun mengikuti hasil _Exploratory Data Analysis_ (EDA) Summit Gym, dan dasbor ini disiapkan oleh tim Data Science (DS).
 
 > **Demo:** https://summitgymdashboard.streamlit.app/
 >
@@ -243,19 +243,19 @@ Teks "Data sampai/per _tanggal_" di setiap halaman menampilkan tanggal acuan yan
 
 1. Push repositori ke GitHub.
 2. Di https://share.streamlit.io, pilih _New app_ dan arahkan ke repositori serta branch.
-3. Isi _Main file path_ dengan `summit_gym_dashboard/app.py` (sesuaikan jika folder dasbor berada di tempat lain).
+3. Isi _Main file path_ dengan `summit_gym_dashboard/app.py`.
 4. Buka _Advanced settings → Secrets_ dan isi konfigurasi:
 
    ```toml
    USE_MOCK = false
-   API_URL = "https://alamat-backend-anda"
+   API_URL = "https://summit-gym-backend.onrender.com/api/v1"
    API_KEY = "kunci-rahasia"
    TANGGAL_ACUAN = "2026-11-22"
    ```
 
 5. Deploy. Setiap _push_ ke branch yang sama memicu pembaruan otomatis.
 
-Jangan menaruh `API_KEY` di dalam repositori. File `.streamlit/secrets.toml` sudah diabaikan oleh `.gitignore`.
+File `.streamlit/secrets.toml` sudah diabaikan oleh `.gitignore`.
 
 ---
 
